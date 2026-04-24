@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EDLForge - EDL to CSV</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #201f1b;
+      --muted: #676157;
+      --paper: #fbfaf4;
+      --panel: #ffffff;
+      --line: #d7d0c4;
+      --accent: #b23a2f;
+      --accent-strong: #84281f;
+      --green: #1d6b52;
+      --blue: #285e83;
+      --shadow: 0 18px 45px rgba(31, 30, 27, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(135deg, rgba(178, 58, 47, 0.10), transparent 34%),
+        linear-gradient(225deg, rgba(40, 94, 131, 0.12), transparent 38%),
+        var(--paper);
+      color: var(--ink);
+      font-family: Avenir Next, Avenir, "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+
+    a {
+      color: var(--accent-strong);
+    }
+
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 18px 0 44px;
+    }
+
+    header {
+      display: block;
+      padding: 8px 0 16px;
+      position: relative;
+    }
+
+    .logo {
+      width: min(600px, 100%);
+      height: auto;
+      margin-left: 10px;
+      image-rendering: auto;
+    }
+
+    .top-link {
+      position: absolute;
+      top: 8px;
+      right: 0;
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--accent-strong);
+      font-size: 0.83rem;
+      font-weight: 650;
+      text-decoration: none;
+      box-shadow: 0 8px 20px rgba(31, 30, 27, 0.08);
+    }
+
+    .top-link:hover {
+      background: #fff;
+      text-decoration: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 430px) minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .input-panel {
+      position: sticky;
+      top: 18px;
+      padding: 18px;
+    }
+
+    label {
+      display: block;
+      margin: 0 0 7px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    textarea,
+    select,
+    input[type="file"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fffdfa;
+      color: var(--ink);
+      font: inherit;
+    }
+
+    textarea {
+      min-height: 330px;
+      padding: 12px;
+      resize: vertical;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    select,
+    input[type="file"] {
+      padding: 10px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .dropzone {
+      border: 1px dashed #9f9587;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 14px;
+      background: #fffaf0;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .export-menu {
+      position: relative;
+      margin-top: 12px;
+    }
+
+    .export-menu summary {
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 6px;
+      padding: 11px 14px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 650;
+      user-select: none;
+    }
+
+    .export-menu summary:hover {
+      background: var(--accent-strong);
+    }
+
+    .export-menu summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .export-menu[open] summary {
+      background: var(--accent-strong);
+    }
+
+    .export-caret {
+      font-size: 0.82rem;
+      line-height: 1;
+    }
+
+    .export-links {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fffdf8;
+      box-shadow: var(--shadow);
+    }
+
+    .export-link {
+      display: block;
+      padding: 9px 10px;
+      border-radius: 6px;
+      background: #f3eee6;
+      color: var(--ink);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .export-link:hover {
+      background: #e8dfd1;
+      text-decoration: none;
+    }
+
+    .export-link[aria-disabled="true"] {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    button,
+    .download {
+      appearance: none;
+      border: 0;
+      border-radius: 6px;
+      padding: 11px 14px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    button:hover,
+    .download:hover {
+      background: var(--accent-strong);
+      text-decoration: none;
+    }
+
+    button.secondary {
+      background: #ece5d9;
+      color: var(--ink);
+    }
+
+    button.secondary:hover {
+      background: #ddd3c4;
+    }
+
+    button:disabled,
+    .download[aria-disabled="true"] {
+      cursor: not-allowed;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      line-height: 1;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .output-panel {
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .output-header {
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .status {
+      margin: 12px 0 0;
+      color: var(--muted);
+      min-height: 1.4em;
+    }
+
+    .status.good {
+      color: var(--green);
+    }
+
+    .status.bad {
+      color: var(--accent-strong);
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      min-width: 920px;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th,
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #ebe5dc;
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f3eee6;
+      color: #4a453e;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+    }
+
+    td.notes {
+      white-space: normal;
+      min-width: 230px;
+    }
+
+    .summary {
+      margin-top: 18px;
+    }
+
+    .summary-menu summary {
+      list-style: none;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 6px;
+      background: #f3eee6;
+      color: var(--ink);
+      cursor: pointer;
+      font: inherit;
+      font-weight: 650;
+      user-select: none;
+    }
+
+    .summary-menu summary:hover {
+      background: #e8dfd1;
+    }
+
+    .summary-menu summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .summary-menu[open] summary {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+
+    .summary-body {
+      margin-top: 8px;
+    }
+
+    .summary-heading {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .summary-title {
+      font-weight: 650;
+    }
+
+    .summary-hint {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .summary-caret {
+      flex: 0 0 auto;
+      padding-top: 2px;
+    }
+
+    .empty {
+      padding: 26px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      background: #fffdf8;
+      color: var(--muted);
+    }
+
+    .errors {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #fff1ed;
+      color: #742016;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 860px) {
+      header,
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .top-link {
+        position: static;
+        margin: 0 0 12px auto;
+      }
+
+      .input-panel {
+        position: static;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <a class="top-link" href="../avidswatch/index.html" target="_blank" rel="noopener noreferrer">Open AVIDswatch</a>
+      <img class="logo" src="EDLForge-cropped.png" alt="EDLForge">
+    </header>
+
+    <section class="grid" aria-label="EDL converter">
+      <form class="panel input-panel" id="edlForm">
+        <div class="dropzone" id="dropzone">
+          <label for="edlFile">Open EDL File</label>
+          <input id="edlFile" type="file" accept=".edl,.txt,text/plain">
+        </div>
+
+        <div class="controls">
+          <div>
+            <label for="fps">Frame Rate</label>
+            <select id="fps">
+              <option value="24">24 fps</option>
+              <option value="25" selected>25 fps</option>
+              <option value="29.97">29.97 fps</option>
+              <option value="30">30 fps</option>
+              <option value="50">50 fps</option>
+              <option value="59.94">59.94 fps</option>
+              <option value="60">60 fps</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="edlText">EDL Text</label>
+        <textarea id="edlText" spellcheck="false" placeholder="TITLE: EXAMPLE&#10;FCM: NON-DROP FRAME&#10;&#10;001  AX       V     C        01:00:00:00 01:00:10:00 10:00:00:00 10:00:10:00&#10;* FROM CLIP NAME: Shot_A001"></textarea>
+
+        <div class="button-row">
+          <button type="submit">Convert</button>
+          <a class="download" id="downloadCsv" aria-disabled="true" href="#">Download CSV</a>
+        </div>
+        <details class="export-menu">
+          <summary>More export options <span class="export-caret">▼</span></summary>
+          <div class="export-links" id="exportLinks">
+            <a class="export-link" aria-disabled="true" href="#">Text results</a>
+            <a class="export-link" aria-disabled="true" href="#">Cleaned CMX EDL</a>
+            <a class="export-link" aria-disabled="true" href="#">CSV</a>
+            <a class="export-link" aria-disabled="true" href="#">Tab-delimited</a>
+            <a class="export-link" aria-disabled="true" href="#">Apple-friendly CSV</a>
+            <a class="export-link" aria-disabled="true" href="#">Simplified cue log</a>
+            <a class="export-link" aria-disabled="true" href="#">Merged cue log</a>
+          </div>
+        </details>
+        <p class="status" id="status">No EDL loaded yet.</p>
+      </form>
+
+      <section class="output-panel panel">
+        <div class="stats" aria-label="Conversion stats">
+          <div class="stat"><strong id="eventCount">0</strong><span>Events</span></div>
+          <div class="stat"><strong id="reelCount">0</strong><span>Reels</span></div>
+        </div>
+
+        <details class="summary-menu">
+          <summary>
+            <span class="summary-heading">
+              <span class="summary-title">Event Preview</span>
+              <span class="summary-hint" id="previewHint">First events will appear here.</span>
+            </span>
+            <span class="export-caret summary-caret">▼</span>
+          </summary>
+          <div class="summary-body">
+            <div class="output-header">
+              <h2>Event Preview</h2>
+              <span id="titleOutput"></span>
+            </div>
+            <div id="preview" class="empty">Converted rows will appear here.</div>
+          </div>
+        </details>
+
+        <div class="summary">
+          <details class="summary-menu">
+            <summary>
+              <span class="summary-heading">
+                <span class="summary-title">Reel Summary</span>
+                <span class="summary-hint" id="summaryHint">Reel totals will appear here.</span>
+              </span>
+              <span class="export-caret summary-caret">▼</span>
+            </summary>
+            <div class="summary-body">
+              <div id="summary" class="empty">Reel totals will appear here.</div>
+            </div>
+          </details>
+        </div>
+
+        <div id="errors" class="errors" hidden></div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const columns = [
+      ["event", "Event"],
+      ["reel", "Reel"],
+      ["track", "Track"],
+      ["transition", "Transition"],
+      ["sourceIn", "Source In"],
+      ["sourceOut", "Source Out"],
+      ["sourceDuration", "Source Duration"],
+      ["recordIn", "Record In"],
+      ["recordOut", "Record Out"],
+      ["recordDuration", "Record Duration"],
+      ["clipName", "Clip Name"],
+      ["sourceFile", "Source File"],
+      ["comments", "Comments"]
+    ];
+
+    const state = {
+      rows: [],
+      reels: [],
+      csv: "",
+      title: "",
+      sourceText: "",
+      baseName: "edlforge-export",
+      exportUrls: []
+    };
+
+    const edlForm = document.querySelector("#edlForm");
+    const edlFile = document.querySelector("#edlFile");
+    const edlText = document.querySelector("#edlText");
+    const fpsSelect = document.querySelector("#fps");
+    const statusEl = document.querySelector("#status");
+    const previewEl = document.querySelector("#preview");
+    const summaryEl = document.querySelector("#summary");
+    const previewHintEl = document.querySelector("#previewHint");
+    const summaryHintEl = document.querySelector("#summaryHint");
+    const errorsEl = document.querySelector("#errors");
+    const downloadEl = document.querySelector("#downloadCsv");
+    const exportLinksEl = document.querySelector("#exportLinks");
+    const dropzone = document.querySelector("#dropzone");
+
+    edlForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      convert();
+    });
+
+    edlFile.addEventListener("change", async () => {
+      const file = edlFile.files[0];
+      if (!file) return;
+      edlText.value = await file.text();
+      convert(file.name);
+    });
+
+    ["dragenter", "dragover"].forEach((name) => {
+      dropzone.addEventListener(name, (event) => {
+        event.preventDefault();
+        dropzone.style.borderColor = "var(--accent)";
+      });
+    });
+
+    ["dragleave", "drop"].forEach((name) => {
+      dropzone.addEventListener(name, (event) => {
+        event.preventDefault();
+        dropzone.style.borderColor = "#9f9587";
+      });
+    });
+
+    dropzone.addEventListener("drop", async (event) => {
+      const file = event.dataTransfer.files[0];
+      if (!file) return;
+      edlText.value = await file.text();
+      convert(file.name);
+    });
+
+    function convert(fileName = "") {
+      const fps = Number(fpsSelect.value);
+      const result = parseEdl(edlText.value, fps);
+      state.sourceText = edlText.value;
+      state.title = result.title;
+      state.rows = result.rows;
+      state.reels = summarizeReels(result.rows, fps);
+      state.csv = toCsv(result.rows, ",");
+      state.baseName = sanitizeBaseName(fileName || result.title || "edlforge-export");
+
+      renderStats(result.rows, state.reels, fps);
+      renderTable(previewEl, result.rows.slice(0, 200), columns);
+      renderTable(summaryEl, state.reels, [
+        ["reel", "Reel"],
+        ["events", "Events"],
+        ["frames", "Frames"],
+        ["duration", "Duration"]
+      ]);
+      renderSummaryHints();
+      renderErrors(result.errors);
+      renderExports(fps);
+
+      const title = result.title ? `TITLE: ${result.title}` : "";
+      document.querySelector("#titleOutput").textContent = title;
+      statusEl.className = result.rows.length ? "status good" : "status bad";
+      statusEl.textContent = result.rows.length
+        ? `Converted ${result.rows.length} event${result.rows.length === 1 ? "" : "s"}.`
+        : "No EDL events found. Check that the text contains CMX3600-style event lines.";
+    }
+
+    function parseEdl(input, fps) {
+      const lines = input.replace(/\r\n?/g, "\n").split("\n");
+      const rows = [];
+      const errors = [];
+      let title = "";
+      let lastRow = null;
+
+      lines.forEach((rawLine, index) => {
+        const line = rawLine.trim();
+        if (!line) return;
+
+        if (/^TITLE:/i.test(line)) {
+          title = line.replace(/^TITLE:\s*/i, "").trim();
+          return;
+        }
+
+        if (line.startsWith("*")) {
+          if (lastRow) addComment(lastRow, line.replace(/^\*\s*/, ""));
+          return;
+        }
+
+        if (/^(FCM|M2|GPI|AUD|SOURCE|AUDIO):/i.test(line)) return;
+
+        const row = parseEventLine(line, fps);
+        if (row) {
+          rows.push(row);
+          lastRow = row;
+        } else if (/^\d{3,6}\s/.test(line)) {
+          errors.push(`Line ${index + 1}: could not parse event: ${line}`);
+        }
+      });
+
+      return { title, rows, errors };
+    }
+
+    function parseEventLine(line, fps) {
+      const timecodePattern = "\\d{2}:\\d{2}:\\d{2}[:;]\\d{2}";
+      const eventPattern = new RegExp(
+        `^(\\d{3,6})\\s+(\\S+)\\s+(\\S+)\\s+(\\S+)(?:\\s+\\S+)?\\s+(${timecodePattern})\\s+(${timecodePattern})\\s+(${timecodePattern})\\s+(${timecodePattern})`
+      );
+      const match = line.match(eventPattern);
+      if (!match) return null;
+
+      const [, event, reel, track, transition, sourceIn, sourceOut, recordIn, recordOut] = match;
+      const sourceFrames = durationFrames(sourceIn, sourceOut, fps);
+      const recordFrames = durationFrames(recordIn, recordOut, fps);
+
+      return {
+        event,
+        reel,
+        track,
+        transition,
+        sourceIn,
+        sourceOut,
+        sourceDuration: framesToTimecode(sourceFrames, fps),
+        recordIn,
+        recordOut,
+        recordDuration: framesToTimecode(recordFrames, fps),
+        sourceFrames,
+        recordFrames,
+        clipName: "",
+        sourceFile: "",
+        comments: ""
+      };
+    }
+
+    function addComment(row, comment) {
+      const clipMatch = comment.match(/^(FROM CLIP NAME|TO CLIP NAME|CLIP NAME):\s*(.+)$/i);
+      const fileMatch = comment.match(/^(SOURCE FILE|FROM FILE):\s*(.+)$/i);
+
+      if (clipMatch) {
+        row.clipName = clipMatch[2].trim();
+      } else if (fileMatch) {
+        row.sourceFile = fileMatch[2].trim();
+      } else {
+        row.comments = row.comments ? `${row.comments} | ${comment}` : comment;
+      }
+    }
+
+    function durationFrames(start, end, fps) {
+      const startFrames = timecodeToFrames(start, fps);
+      const endFrames = timecodeToFrames(end, fps);
+      return Math.max(0, endFrames - startFrames);
+    }
+
+    function timecodeToFrames(timecode, fps) {
+      const nominalFps = Math.round(fps);
+      const parts = timecode.split(/[:;]/).map(Number);
+      const [hours, minutes, seconds, frames] = parts;
+      return (((hours * 60 + minutes) * 60 + seconds) * nominalFps) + frames;
+    }
+
+    function framesToTimecode(frameCount, fps) {
+      const nominalFps = Math.round(fps);
+      const frames = Math.max(0, Math.round(frameCount));
+      const hours = Math.floor(frames / (nominalFps * 3600));
+      const minutes = Math.floor((frames / (nominalFps * 60)) % 60);
+      const seconds = Math.floor((frames / nominalFps) % 60);
+      const frame = frames % nominalFps;
+      return [hours, minutes, seconds, frame].map((value) => String(value).padStart(2, "0")).join(":");
+    }
+
+    function summarizeReels(rows, fps) {
+      const reels = new Map();
+      rows.forEach((row) => {
+        const current = reels.get(row.reel) || { reel: row.reel, events: 0, frames: 0, duration: "00:00:00:00" };
+        current.events += 1;
+        current.frames += row.recordFrames;
+        current.duration = framesToTimecode(current.frames, fps);
+        reels.set(row.reel, current);
+      });
+      return Array.from(reels.values()).sort((a, b) => a.reel.localeCompare(b.reel));
+    }
+
+    function summarizeCueLog(rows, fps) {
+      return rows.map((row) => ({
+        reel: row.reel,
+        clipName: row.clipName || row.reel,
+        uses: 1,
+        sourceIn: row.sourceIn,
+        sourceOut: row.sourceOut,
+        duration: framesToTimecode(row.recordFrames, fps),
+        comments: row.comments
+      }));
+    }
+
+    function mergeCueLog(rows, fps) {
+      const merged = new Map();
+      rows.forEach((row) => {
+        const key = `${row.reel}__${row.clipName || row.reel}`;
+        const current = merged.get(key) || {
+          reel: row.reel,
+          clipName: row.clipName || row.reel,
+          uses: 0,
+          frames: 0,
+          duration: "00:00:00:00",
+          comments: ""
+        };
+        current.uses += 1;
+        current.frames += row.recordFrames;
+        current.duration = framesToTimecode(current.frames, fps);
+        if (row.comments) {
+          current.comments = current.comments ? `${current.comments} | ${row.comments}` : row.comments;
+        }
+        merged.set(key, current);
+      });
+      return Array.from(merged.values())
+        .map(({ frames, ...row }) => row)
+        .sort((a, b) => a.clipName.localeCompare(b.clipName) || a.reel.localeCompare(b.reel));
+    }
+
+    function toCsv(rows, delimiter) {
+      const header = columns.map(([, label]) => label);
+      const body = rows.map((row) => columns.map(([key]) => row[key] ?? ""));
+      return [header, ...body].map((values) => values.map((value) => escapeCsv(value, delimiter)).join(delimiter)).join("\n");
+    }
+
+    function toNamedCsv(rows, namedColumns, delimiter, newline = "\n") {
+      const header = namedColumns.map(([, label]) => label);
+      const body = rows.map((row) => namedColumns.map(([key]) => row[key] ?? ""));
+      return [header, ...body]
+        .map((values) => values.map((value) => escapeCsv(value, delimiter)).join(delimiter))
+        .join(newline);
+    }
+
+    function toTextReport(title, rows, reels) {
+      const lines = [];
+      lines.push("Clip Durations and Reel Summary");
+      if (title) lines.push(`EDL: ${title}`);
+      lines.push("");
+      lines.push(`Events: ${rows.length}`);
+      lines.push(`Reels: ${reels.length}`);
+      lines.push("");
+      lines.push("Reel Summary");
+      reels.forEach((reel) => {
+        lines.push(`${reel.reel}\t${reel.events} events\t${reel.duration}`);
+      });
+      lines.push("");
+      lines.push("Event Details");
+      rows.forEach((row) => {
+        lines.push([
+          row.event,
+          row.reel,
+          row.track,
+          row.transition,
+          row.sourceIn,
+          row.sourceOut,
+          row.sourceDuration,
+          row.recordIn,
+          row.recordOut,
+          row.recordDuration,
+          row.clipName,
+          row.comments
+        ].join("\t"));
+      });
+      return lines.join("\n");
+    }
+
+    function toCleanEdl(title, rows) {
+      const lines = [];
+      lines.push(`TITLE: ${title || "EDLFORGE EXPORT"}`);
+      lines.push("FCM: NON-DROP FRAME");
+      rows.forEach((row) => {
+        const transitionField = row.transition.padEnd(4, " ");
+        const eventField = String(row.event).padStart(6, "0");
+        lines.push(
+          `${eventField}  ${row.reel.padEnd(32, " ")} ${row.track.padEnd(5, " ")} ${transitionField}     ${row.sourceIn} ${row.sourceOut} ${row.recordIn} ${row.recordOut}`
+        );
+        if (row.clipName) lines.push(`* FROM CLIP NAME: ${row.clipName}`);
+        if (row.sourceFile) lines.push(`* SOURCE FILE: ${row.sourceFile}`);
+        if (row.comments) {
+          row.comments.split(" | ").forEach((comment) => lines.push(`* ${comment}`));
+        }
+      });
+      return lines.join("\n");
+    }
+
+    function escapeCsv(value, delimiter) {
+      const text = String(value);
+      if (text.includes('"') || text.includes("\n") || text.includes("\r") || text.includes(delimiter)) {
+        return `"${text.replace(/"/g, '""')}"`;
+      }
+      return text;
+    }
+
+    function renderStats(rows, reels, fps) {
+      document.querySelector("#eventCount").textContent = rows.length;
+      document.querySelector("#reelCount").textContent = reels.length;
+    }
+
+    function renderTable(container, rows, tableColumns) {
+      if (!rows.length) {
+        container.className = "empty";
+        container.innerHTML = container === previewEl ? "Converted rows will appear here." : "Reel totals will appear here.";
+        return;
+      }
+
+      container.className = "table-wrap";
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>${tableColumns.map(([, label]) => `<th>${escapeHtml(label)}</th>`).join("")}</tr>
+          </thead>
+          <tbody>
+            ${rows.map((row) => `
+              <tr>
+                ${tableColumns.map(([key]) => `<td class="${key === "comments" ? "notes" : ""}">${escapeHtml(row[key] ?? "")}</td>`).join("")}
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderErrors(errors) {
+      errorsEl.hidden = !errors.length;
+      errorsEl.textContent = errors.length ? errors.join("\n") : "";
+    }
+
+    function renderSummaryHints() {
+      if (!state.rows.length) {
+        previewHintEl.textContent = "First events will appear here.";
+        summaryHintEl.textContent = "Reel totals will appear here.";
+        return;
+      }
+
+      previewHintEl.textContent = state.rows
+        .slice(0, 3)
+        .map((row) => `${row.event} ${row.clipName || row.reel}`)
+        .join(" | ");
+
+      summaryHintEl.textContent = state.reels
+        .slice(0, 3)
+        .map((row) => `${row.reel} ${row.duration}`)
+        .join(" | ");
+    }
+
+    function renderExports(fps) {
+      clearExportUrls();
+
+      if (!state.rows.length) {
+        downloadEl.setAttribute("aria-disabled", "true");
+        downloadEl.href = "#";
+        exportLinksEl.innerHTML = `
+          <a class="export-link" aria-disabled="true" href="#">Text results</a>
+          <a class="export-link" aria-disabled="true" href="#">Cleaned CMX EDL</a>
+          <a class="export-link" aria-disabled="true" href="#">CSV</a>
+          <a class="export-link" aria-disabled="true" href="#">Tab-delimited</a>
+          <a class="export-link" aria-disabled="true" href="#">Apple-friendly CSV</a>
+          <a class="export-link" aria-disabled="true" href="#">Simplified cue log</a>
+          <a class="export-link" aria-disabled="true" href="#">Merged cue log</a>
+        `;
+        return;
+      }
+
+      const cueRows = summarizeCueLog(state.rows, fps);
+      const mergedCueRows = mergeCueLog(state.rows, fps);
+      const cueColumns = [
+        ["reel", "Reel"],
+        ["clipName", "Clip Name"],
+        ["uses", "Uses"],
+        ["sourceIn", "Source In"],
+        ["sourceOut", "Source Out"],
+        ["duration", "Duration"],
+        ["comments", "Comments"]
+      ];
+      const mergedCueColumns = [
+        ["reel", "Reel"],
+        ["clipName", "Clip Name"],
+        ["uses", "Uses"],
+        ["duration", "Total Duration"],
+        ["comments", "Comments"]
+      ];
+
+      const exports = [
+        {
+          label: "Text results",
+          fileName: `${state.baseName}.txt`,
+          mimeType: "text/plain;charset=utf-8",
+          content: toTextReport(state.title, state.rows, state.reels)
+        },
+        {
+          label: "Cleaned CMX EDL",
+          fileName: `${state.baseName}-cleaned.edl`,
+          mimeType: "text/plain;charset=utf-8",
+          content: toCleanEdl(state.title, state.rows)
+        },
+        {
+          label: "CSV",
+          fileName: `${state.baseName}.csv`,
+          mimeType: "text/csv;charset=utf-8",
+          content: state.csv
+        },
+        {
+          label: "Tab-delimited",
+          fileName: `${state.baseName}.tsv`,
+          mimeType: "text/tab-separated-values;charset=utf-8",
+          content: toCsv(state.rows, "\t")
+        },
+        {
+          label: "Apple-friendly CSV",
+          fileName: `${state.baseName}-apple.csv`,
+          mimeType: "text/csv;charset=utf-8",
+          content: `\ufeff${toCsv(state.rows, ",").replace(/\n/g, "\r")}`
+        },
+        {
+          label: "Simplified cue log",
+          fileName: `${state.baseName}-cue-log.csv`,
+          mimeType: "text/csv;charset=utf-8",
+          content: toNamedCsv(cueRows, cueColumns, ",")
+        },
+        {
+          label: "Merged cue log",
+          fileName: `${state.baseName}-cue-log-merged.csv`,
+          mimeType: "text/csv;charset=utf-8",
+          content: toNamedCsv(mergedCueRows, mergedCueColumns, ",")
+        }
+      ];
+
+      exportLinksEl.innerHTML = exports.map((item) => {
+        const url = registerBlobUrl(item.content, item.mimeType);
+        return `<a class="export-link" href="${url}" download="${escapeHtml(item.fileName)}">${escapeHtml(item.label)}</a>`;
+      }).join("");
+
+      downloadEl.href = state.exportUrls[2];
+      downloadEl.download = `${state.baseName}.csv`;
+      downloadEl.removeAttribute("aria-disabled");
+    }
+
+    function registerBlobUrl(content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      state.exportUrls.push(url);
+      return url;
+    }
+
+    function clearExportUrls() {
+      state.exportUrls.forEach((url) => URL.revokeObjectURL(url));
+      state.exportUrls = [];
+    }
+
+    function sanitizeBaseName(name) {
+      return name.replace(/\.[^.]+$/, "").replace(/[^a-z0-9_-]+/gi, "-") || "edlforge-export";
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
